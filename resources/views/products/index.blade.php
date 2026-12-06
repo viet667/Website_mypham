@@ -62,22 +62,73 @@
             </div>
 
 
+
             {{-- Thương hiệu --}}
             @if($brands->isNotEmpty())
             <div class="bg-white rounded-2xl p-5 shadow-sm">
                 <h3 class="font-semibold text-gray-800 mb-3">Thương hiệu</h3>
-                <ul class="space-y-1.5">
+
+                {{-- Tìm kiếm thương hiệu --}}
+                <div class="relative mb-3">
+                    <input type="text"
+                        id="brand-search"
+                        placeholder="Tìm thương hiệu..."
+                        class="w-full border border-gray-200 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-pink-400">
+
+                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                </div>
+
+                {{-- Danh sách thương hiệu --}}
+                <ul id="brand-list" class="space-y-2 max-h-[300px] overflow-y-auto pr-1">
                     @foreach($brands as $brand)
-                    <li>
-                        <a href="{{ route('products.index', array_merge(request()->all(), ['brand' => $brand])) }}"
-                           class="text-sm {{ request('brand') === $brand ? 'text-pink-600 font-medium' : 'text-gray-600 hover:text-pink-600' }} transition">
-                            {{ $brand }}
+                    <li class="brand-item">
+                        <a href="{{ route('products.index', array_merge(request()->all(), ['brand' => $brand, 'page' => null])) }}"
+                        class="flex items-center justify-between text-sm
+                        {{ request('brand') === $brand ? 'text-pink-600 font-semibold' : 'text-gray-600 hover:text-pink-600' }}
+                        transition">
+
+                            <span class="truncate">{{ $brand }}</span>
+
+                            @if(request('brand') === $brand)
+                                <i class="fas fa-check text-pink-600 text-xs ml-2"></i>
+                            @endif
                         </a>
                     </li>
                     @endforeach
                 </ul>
+
+                <p id="brand-empty" class="hidden text-xs text-gray-400 text-center py-3">
+                    Không tìm thấy thương hiệu
+                </p>
             </div>
             @endif
+
+            {{-- Tìm kiếm thương hiệu --}}
+            <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const search = document.getElementById('brand-search');
+                const items = document.querySelectorAll('.brand-item');
+                const empty = document.getElementById('brand-empty');
+
+                if (!search) return;
+
+                search.addEventListener('input', function () {
+                    const keyword = this.value.trim().toLowerCase();
+                    let visible = 0;
+
+                    items.forEach(item => {
+                        const name = item.textContent.trim().toLowerCase();
+                        const matched = name.includes(keyword);
+
+                        item.classList.toggle('hidden', !matched);
+
+                        if (matched) visible++;
+                    });
+
+                    empty.classList.toggle('hidden', visible > 0);
+                });
+            });
+            </script>
 
         </aside>
 
