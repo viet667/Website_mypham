@@ -38,7 +38,7 @@
 
 <header class="bg-white shadow-sm sticky top-0 z-50">
     <div class="w-full px-4 lg:px-6">
-        <div class="flex items-end gap-2 py-5">
+        <div class="flex items-center gap-2 py-5">
 
             {{-- Logo --}}
             <a href="{{ route('home') }}" class="shrink-0">
