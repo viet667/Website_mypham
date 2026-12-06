@@ -398,8 +398,8 @@ async function toggleWishlist(productId, btn) {
 
     {{-- Cửa sổ chat --}}
     <div id="chatbot-box"
-         class="hidden absolute bottom-16 left-0 w-80 bg-white rounded-2xl shadow-2xl border border-gray-100 flex flex-col overflow-hidden"
-         style="height: 480px">
+         class="hidden absolute bottom-16 left-0 w-120 bg-white rounded-2xl shadow-2xl border border-gray-100 flex flex-col overflow-hidden"
+         style="height: 560px">
 
         {{-- Header --}}
         <div class="bg-gradient-to-r from-pink-600 to-rose-500 px-4 py-3 flex items-center gap-3">
@@ -459,114 +459,273 @@ async function toggleWishlist(productId, btn) {
     </div>
 </div>
 <script>
+
 let chatHistory = [];
-let chatOpen    = false;
+let chatOpen = false;
+let sending = false;
+
+const CHAT_STORAGE_KEY = 'beautify_chat_history';
+
+const MAX_SAVED_MESSAGES = 20;
+
+function loadChatHistory() {
+    try {
+        const saved = localStorage.getItem(CHAT_STORAGE_KEY);
+
+        if (saved) {
+            chatHistory = JSON.parse(saved);
+
+            if (!Array.isArray(chatHistory)) {
+                chatHistory = [];
+            }
+        }
+    } catch (error) {
+        chatHistory = [];
+        localStorage.removeItem(CHAT_STORAGE_KEY);
+    }
+
+    const container = document.getElementById('chatbot-messages');
+
+    if (chatHistory.length === 0) return;
+
+    container.innerHTML = '';
+
+    chatHistory.forEach(item => {
+        if (item.role === 'user') {
+            appendMessage('user', item.content, false);
+        } else if (item.role === 'assistant') {
+            appendMessage('bot', item.content, false);
+        }
+    });
+}
+
+// Lưu lịch sử vào localStorage
+function saveChatHistory() {
+    try {
+        localStorage.setItem(
+            CHAT_STORAGE_KEY,
+            JSON.stringify(chatHistory.slice(-MAX_SAVED_MESSAGES))
+        );
+    } catch (error) {
+        console.warn('Không thể lưu lịch sử chatbot:', error);
+    }
+}
 
 function toggleChatbot() {
     chatOpen = !chatOpen;
-    const box  = document.getElementById('chatbot-box');
+
+    const box = document.getElementById('chatbot-box');
     const icon = document.getElementById('chatbot-icon');
+
     box.classList.toggle('hidden', !chatOpen);
-    icon.className = chatOpen ? 'fas fa-times text-xl' : 'fas fa-comments text-xl';
+
+    icon.className = chatOpen
+        ? 'fas fa-times text-xl'
+        : 'fas fa-comments text-xl';
+
+    if (chatOpen) {
+        const container = document.getElementById('chatbot-messages');
+
+        setTimeout(() => {
+            container.scrollTop = container.scrollHeight;
+        }, 50);
+    }
 }
 
 function sendQuickReply(text) {
+    if (sending) return;
+
     document.getElementById('chatbot-input').value = text;
     sendMessage();
 }
 
 async function sendMessage() {
-    const input   = document.getElementById('chatbot-input');
+    if (sending) return;
+
+    const input = document.getElementById('chatbot-input');
     const message = input.value.trim();
+
     if (!message) return;
 
+    sending = true;
     input.value = '';
 
-    // Hiện tin nhắn user
     appendMessage('user', message);
 
-    // Hiện loading
+    chatHistory.push({
+        role: 'user',
+        content: message
+    });
+
+    saveChatHistory();
+
     const loadingId = appendLoading();
 
-    chatHistory.push({ role: 'user', content: message });
-
     try {
-        const res  = await fetch('{{ route("chatbot.chat") }}', {
+        const res = await fetch('{{ route("chatbot.chat") }}', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                'X-CSRF-TOKEN': document.querySelector(
+                    'meta[name="csrf-token"]'
+                ).content,
             },
             body: JSON.stringify({
                 message: message,
-                history: chatHistory.slice(-10), // Giữ 10 tin nhắn gần nhất
+                history: chatHistory.slice(-10),
             }),
         });
+
+        if (res.status === 429) {
+            removeLoading(loadingId);
+
+            const errorMessage ='Bạn hỏi hơi nhanh rồi, vui lòng chờ một chút rồi thử lại nhé.';
+            appendMessage('bot', errorMessage);
+
+            chatHistory.push({
+                role: 'assistant',
+                content: errorMessage
+            });
+
+            saveChatHistory();
+            return;
+        }
+
+        if (!res.ok) {
+            throw new Error('HTTP Error: ' + res.status);
+        }
+
         const data = await res.json();
 
         removeLoading(loadingId);
 
-        const reply = data.success ? data.message : data.message;
+        const reply = data.message ||
+            'Xin lỗi, không thể xử lý yêu cầu.';
+
         appendMessage('bot', reply);
 
         if (data.success) {
-            chatHistory.push({ role: 'assistant', content: reply });
+            chatHistory.push({
+                role: 'assistant',
+                content: reply
+            });
+            saveChatHistory();
         }
-    } catch (e) {
+    } catch (error) {
         removeLoading(loadingId);
-        appendMessage('bot', 'Xin lỗi, có lỗi xảy ra. Vui lòng thử lại!');
+
+        const errorMessage =
+            'Xin lỗi, có lỗi xảy ra. Vui lòng thử lại!';
+
+        appendMessage('bot', errorMessage);
+
+        chatHistory.push({
+            role: 'assistant',
+            content: errorMessage
+        });
+
+        saveChatHistory();
+
+        console.error('Chatbot error:', error);
+
+    } finally {
+        sending = false;
     }
 }
 
-function appendMessage(role, text) {
+// Hiển thị tin nhắn
+function appendMessage(role, text, shouldScroll = true) {
     const container = document.getElementById('chatbot-messages');
-    const isUser    = role === 'user';
+    const isUser = role === 'user';
 
     const wrapper = document.createElement('div');
-    wrapper.className = isUser ? 'flex gap-2 justify-end' : 'flex gap-2';
 
-    // Chuyển markdown đơn giản sang HTML
-    const formatted = text
-        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-        .replace(/\n/g, '<br>')
-        .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" class="text-pink-600 underline" target="_blank">$1</a>');
+    wrapper.className = isUser
+        ? 'flex gap-2 justify-end'
+        : 'flex gap-2';
 
-    wrapper.innerHTML = isUser
-        ? `<div class="bg-pink-600 text-white rounded-2xl rounded-tr-sm px-3 py-2 max-w-[85%] text-sm">${formatted}</div>`
-        : `<div class="w-7 h-7 bg-pink-100 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
-               <i class="fas fa-robot text-pink-600 text-xs"></i>
-           </div>
-           <div class="bg-gray-100 rounded-2xl rounded-tl-sm px-3 py-2 max-w-[85%] text-sm text-gray-800">${formatted}</div>`;
+    const bubble = document.createElement('div');
+
+    bubble.className = isUser
+        ? 'bg-pink-600 text-white rounded-2xl rounded-tr-sm px-3 py-2 max-w-[85%] text-sm'
+        : 'bg-gray-100 rounded-2xl rounded-tl-sm px-3 py-2 max-w-[85%] text-sm text-gray-800';
+
+    const formatted = document.createElement('div');
+
+    const lines = String(text).split('\n');
+
+    lines.forEach((line, index) => {
+        if (index > 0) {
+            formatted.appendChild(document.createElement('br'));
+        }
+
+        formatted.appendChild(document.createTextNode(line));
+    });
+
+    bubble.appendChild(formatted);
+
+    if (isUser) {
+        wrapper.appendChild(bubble);
+    } else {
+        const avatar = document.createElement('div');
+
+        avatar.className =
+            'w-7 h-7 bg-pink-100 rounded-full flex items-center justify-center flex-shrink-0 mt-1';
+
+        avatar.innerHTML =
+            '<i class="fas fa-robot text-pink-600 text-xs"></i>';
+
+        wrapper.appendChild(avatar);
+        wrapper.appendChild(bubble);
+    }
 
     container.appendChild(wrapper);
-    container.scrollTop = container.scrollHeight;
+    if (shouldScroll) {
+        container.scrollTop = container.scrollHeight;
+    }
 }
 
+// Hiển thị hiệu ứng loading
 function appendLoading() {
     const container = document.getElementById('chatbot-messages');
-    const id        = 'loading-' + Date.now();
-    const div       = document.createElement('div');
-    div.className   = 'flex gap-2';
-    div.id          = id;
-    div.innerHTML   = `
+    const id = 'loading-' + Date.now();
+    const div = document.createElement('div');
+
+    div.className = 'flex gap-2';
+    div.id = id;
+
+    div.innerHTML = `
         <div class="w-7 h-7 bg-pink-100 rounded-full flex items-center justify-center flex-shrink-0">
             <i class="fas fa-robot text-pink-600 text-xs"></i>
         </div>
         <div class="bg-gray-100 rounded-2xl rounded-tl-sm px-4 py-3">
             <div class="flex gap-1 items-center">
-                <div class="w-2 h-2 bg-pink-400 rounded-full animate-bounce" style="animation-delay:0s"></div>
-                <div class="w-2 h-2 bg-pink-400 rounded-full animate-bounce" style="animation-delay:.15s"></div>
-                <div class="w-2 h-2 bg-pink-400 rounded-full animate-bounce" style="animation-delay:.3s"></div>
+                <div class="w-2 h-2 bg-pink-400 rounded-full animate-bounce"></div>
+                <div class="w-2 h-2 bg-pink-400 rounded-full animate-bounce"
+                     style="animation-delay:.15s"></div>
+                <div class="w-2 h-2 bg-pink-400 rounded-full animate-bounce"
+                     style="animation-delay:.3s"></div>
             </div>
-        </div>`;
+        </div>
+    `;
+
     container.appendChild(div);
     container.scrollTop = container.scrollHeight;
+
     return id;
 }
 
+// Xóa loading
 function removeLoading(id) {
     document.getElementById(id)?.remove();
 }
+
+// Khôi phục lịch sử khi trang tải xong
+document.addEventListener('DOMContentLoaded', function () {
+    loadChatHistory();
+});
+
+
 </script>
 </body>
 </html>

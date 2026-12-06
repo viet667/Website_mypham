@@ -12,8 +12,10 @@ class ChatbotController extends Controller
     public function chat(Request $request)
     {
         $request->validate([
-            'message'  => 'required|string|max:500',
-            'history'  => 'nullable|array',
+            'message'           => 'required|string|max:500',
+            'history'           => 'nullable|array|max:10',
+            'history.*.role'    => 'required_with:history|in:user,assistant',
+            'history.*.content' => 'required_with:history|string|max:2000',
         ]);
 
         $products = Product::active()

@@ -38,7 +38,7 @@ Route::prefix('gio-hang')->name('cart.')->group(function () {
 
 Route::get('/trang/{slug}', [\App\Http\Controllers\PageController::class, 'show'])
      ->name('pages.show');
-     
+
 Route::post('/coupon/ap-dung', [\App\Http\Controllers\CouponController::class, 'apply'])
      ->name('coupon.apply');
 
@@ -115,4 +115,5 @@ Route::prefix('admin')
 
 // Chatbot
 Route::post('/chatbot', [\App\Http\Controllers\ChatbotController::class, 'chat'])
+     ->middleware('throttle:chatbot')
      ->name('chatbot.chat');
