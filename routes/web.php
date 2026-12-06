@@ -1,0 +1,118 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+
+// ─── FRONTEND ─────────────────────────────────────────────
+Route::get('/', [\App\Http\Controllers\HomeController::class, 'index'])
+     ->name('home');
+
+Route::get('/san-pham', [\App\Http\Controllers\ProductController::class, 'index'])
+     ->name('products.index');
+
+Route::get('/san-pham/{slug}', [\App\Http\Controllers\ProductController::class, 'show'])
+     ->name('products.show');
+
+Route::get('/danh-muc/{slug}', [\App\Http\Controllers\CategoryController::class, 'show'])
+     ->name('categories.show');
+
+Route::get('/flash-sale', [\App\Http\Controllers\ProductController::class, 'flashSale'])
+     ->name('products.flash-sale');
+
+Route::get('/tim-kiem', [\App\Http\Controllers\ProductController::class, 'search'])
+     ->name('products.search');
+
+Route::get('/blog', [\App\Http\Controllers\BlogController::class, 'index'])
+     ->name('blogs.index');
+
+Route::get('/blog/{slug}', [\App\Http\Controllers\BlogController::class, 'show'])
+     ->name('blogs.show');
+
+// Giỏ hàng
+Route::prefix('gio-hang')->name('cart.')->group(function () {
+    Route::get('/',              [\App\Http\Controllers\CartController::class, 'index'])->name('index');
+    Route::post('/them',         [\App\Http\Controllers\CartController::class, 'add'])->name('add');
+    Route::put('/cap-nhat/{id}', [\App\Http\Controllers\CartController::class, 'update'])->name('update');
+    Route::delete('/xoa/{id}',   [\App\Http\Controllers\CartController::class, 'remove'])->name('remove');
+    Route::get('/count',         [\App\Http\Controllers\CartController::class, 'count'])->name('count');
+});
+
+Route::get('/trang/{slug}', [\App\Http\Controllers\PageController::class, 'show'])
+     ->name('pages.show');
+     
+Route::post('/coupon/ap-dung', [\App\Http\Controllers\CouponController::class, 'apply'])
+     ->name('coupon.apply');
+
+Route::post('/newsletter', [\App\Http\Controllers\NewsletterController::class, 'subscribe'])
+     ->name('newsletter.subscribe');
+
+// ─── AUTH ──────────────────────────────────────────────────
+Route::middleware('guest')->group(function () {
+    Route::get('/dang-nhap',  [\App\Http\Controllers\AuthController::class, 'showLogin'])->name('login');
+    Route::post('/dang-nhap', [\App\Http\Controllers\AuthController::class, 'login']);
+    Route::get('/dang-ky',    [\App\Http\Controllers\AuthController::class, 'showRegister'])->name('register');
+    Route::post('/dang-ky',   [\App\Http\Controllers\AuthController::class, 'register']);
+});
+
+Route::post('/dang-xuat', [\App\Http\Controllers\AuthController::class, 'logout'])
+     ->name('logout')
+     ->middleware('auth');
+
+// ─── KHÁCH HÀNG (phải đăng nhập) ──────────────────────────
+Route::middleware('auth')->group(function () {
+    // Thanh toán
+    Route::get('/thanh-toan',            [\App\Http\Controllers\CheckoutController::class, 'index'])->name('checkout.index');
+    Route::post('/thanh-toan/dat-hang',  [\App\Http\Controllers\CheckoutController::class, 'placeOrder'])->name('checkout.place');
+    Route::get('/thanh-toan/thanh-cong/{code}', [\App\Http\Controllers\CheckoutController::class, 'success'])->name('checkout.success');
+
+    // Tài khoản
+    Route::prefix('tai-khoan')->name('account.')->group(function () {
+        Route::get('/',                [\App\Http\Controllers\AccountController::class, 'index'])->name('index');
+        Route::put('/cap-nhat',        [\App\Http\Controllers\AccountController::class, 'update'])->name('update');
+        Route::put('/doi-mat-khau',        [\App\Http\Controllers\AccountController::class, 'changePassword'])->name('password');
+        Route::get('/don-hang',        [\App\Http\Controllers\AccountController::class, 'orders'])->name('orders');
+        Route::get('/don-hang/{code}', [\App\Http\Controllers\AccountController::class, 'orderDetail'])->name('orders.detail');
+    });
+
+    // Yêu thích
+    Route::post('/yeu-thich/{product}', [\App\Http\Controllers\WishlistController::class, 'toggle'])
+         ->name('wishlist.toggle');
+    Route::get('/yeu-thich', [\App\Http\Controllers\WishlistController::class, 'index'])
+         ->name('wishlist.index');
+});
+
+// ─── ADMIN ─────────────────────────────────────────────────
+Route::prefix('admin')
+     ->name('admin.')
+     ->middleware(['auth', 'admin'])
+     ->group(function () {
+
+    Route::get('/', [\App\Http\Controllers\Admin\DashboardController::class, 'index'])
+         ->name('dashboard');
+
+    // Sản phẩm
+    Route::resource('products',   \App\Http\Controllers\Admin\ProductController::class);
+
+    // Danh mục
+    Route::resource('categories', \App\Http\Controllers\Admin\CategoryController::class);
+
+    // Đơn hàng
+    Route::resource('orders',     \App\Http\Controllers\Admin\OrderController::class)->only(['index','show']);
+    Route::put('orders/{order}/status', [\App\Http\Controllers\Admin\OrderController::class, 'updateStatus'])
+         ->name('orders.status');
+
+    // Người dùng
+    Route::resource('users',      \App\Http\Controllers\Admin\UserController::class)->only(['index','show','destroy']);
+
+    // Banner
+    Route::resource('banners',    \App\Http\Controllers\Admin\BannerController::class);
+
+    // Blog
+    Route::resource('blogs',      \App\Http\Controllers\Admin\BlogController::class);
+
+    // Coupon
+    Route::resource('coupons',    \App\Http\Controllers\Admin\CouponController::class);
+});
+
+// Chatbot
+Route::post('/chatbot', [\App\Http\Controllers\ChatbotController::class, 'chat'])
+     ->name('chatbot.chat');
