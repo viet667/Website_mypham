@@ -90,7 +90,7 @@ class CartController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Đã thêm vào giỏ hàng!',
+            'message' => "Đã thêm sản phẩm {$product->name} vào giỏ hàng!",
             'count'   => count($cart),
         ]);
     }
@@ -107,7 +107,7 @@ class CartController extends Controller
             if ($product && $request->quantity > $product->stock) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Không đủ tồn kho',
+                    'message' => 'Không đủ hàng tồn kho',
                 ]);
             }
             $cart[$id]['quantity'] = $request->quantity;
