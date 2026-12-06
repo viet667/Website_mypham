@@ -26,12 +26,33 @@ class ProductController extends Controller
             $query->where('brand', $request->brand);
         }
 
-        // Lọc theo khoảng giá
-        if ($request->min_price) {
-            $query->where('price', '>=', $request->min_price);
-        }
-        if ($request->max_price) {
-            $query->where('price', '<=', $request->max_price);
+        // Lọc theo giá bán thực tế
+        $effectivePrice = "CASE
+            WHEN sale_price IS NOT NULL AND sale_price > 0
+            THEN sale_price
+            ELSE price
+        END";
+        
+        switch ($request->input('price_range')) {
+            case 'under_200':
+                $query->whereRaw("$effectivePrice < ?", [200000]);
+                break;
+
+            case '200_500':
+                $query->whereRaw("$effectivePrice >= ? AND $effectivePrice <= ?", [200000, 500000]);
+                break;
+
+            case '500_1000':
+                $query->whereRaw("$effectivePrice >= ? AND $effectivePrice <= ?", [500000, 1000000]);
+                break;
+
+            case '1000_2000':
+                $query->whereRaw("$effectivePrice >= ? AND $effectivePrice <= ?", [1000000, 2000000]);
+                break;
+
+            case 'above_2000':
+                $query->whereRaw("$effectivePrice > ?", [2000000]);
+                break;
         }
 
         // Sắp xếp

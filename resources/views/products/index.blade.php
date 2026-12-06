@@ -30,25 +30,37 @@
 
             {{-- Lọc giá --}}
             <div class="bg-white rounded-2xl p-5 shadow-sm mb-4">
-                <h3 class="font-semibold text-gray-800 mb-3">Khoảng giá</h3>
+                <h3 class="font-semibold text-gray-800 mb-3">Khoảng giá bán</h3>
                 <form method="GET">
-                    @foreach(request()->except(['min_price','max_price','page']) as $key => $val)
+                    @foreach(request()->except(['min_price', 'max_price', 'page']) as $key => $val)
                         <input type="hidden" name="{{ $key }}" value="{{ $val }}">
                     @endforeach
-                    <div class="flex gap-2 mb-3">
-                        <input type="number" name="min_price" value="{{ request('min_price') }}"
-                               placeholder="Từ"
-                               class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-pink-400">
-                        <input type="number" name="max_price" value="{{ request('max_price') }}"
-                               placeholder="Đến"
-                               class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-pink-400">
-                    </div>
+                    <select name="price_range"
+                            class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-pink-400 mb-3">
+                        <option value="">Tất cả mức giá</option>
+                        <option value="under_200" @selected(request('price_range') == 'under_200')>
+                            Dưới 200.000đ
+                        </option>
+                        <option value="200_500" @selected(request('price_range') == '200_500')>
+                            200.000đ - 500.000đ
+                        </option>
+                        <option value="500_1000" @selected(request('price_range') == '500_1000')>
+                            500.000đ - 1.000.000đ
+                        </option>
+                        <option value="1000_2000" @selected(request('price_range') == '1000_2000')>
+                            1.000.000đ - 2.000.000đ
+                        </option>
+                        <option value="above_2000" @selected(request('price_range') == 'above_2000')>
+                            Trên 2.000.000đ
+                        </option>
+                    </select>
                     <button type="submit"
                             class="w-full bg-pink-600 text-white py-2 rounded-lg text-sm font-medium hover:bg-pink-700 transition">
                         Áp dụng
                     </button>
                 </form>
             </div>
+
 
             {{-- Thương hiệu --}}
             @if($brands->isNotEmpty())
