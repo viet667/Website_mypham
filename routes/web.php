@@ -132,6 +132,10 @@ Route::prefix('admin')
     Route::put('comments/{comment}/toggle', [\App\Http\Controllers\Admin\BlogController::class, 'toggleComment'])->name('comments.toggle');
     Route::delete('comments/{comment}', [\App\Http\Controllers\Admin\BlogController::class, 'destroyComment'])->name('comments.destroy');
 
+    // Đánh giá sản phẩm
+    Route::get('reviews', [\App\Http\Controllers\Admin\ReviewController::class, 'index'])->name('reviews.index');
+    Route::delete('reviews/{review}', [\App\Http\Controllers\Admin\ReviewController::class, 'destroy'])->name('reviews.destroy');
+
     // Coupon
     Route::resource('coupons',    \App\Http\Controllers\Admin\CouponController::class);
 });
