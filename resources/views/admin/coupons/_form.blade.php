@@ -95,4 +95,12 @@
                class="w-4 h-4 accent-pink-600">
         <span class="text-sm text-gray-700">Kích hoạt mã</span>
     </label>
+
+    <label class="flex items-center gap-2 cursor-pointer">
+        <input type="checkbox" name="is_public" value="1"
+               {{ old('is_public', $coupon->is_public ?? true) ? 'checked' : '' }}
+               class="w-4 h-4 accent-pink-600">
+        <span class="text-sm text-gray-700">Hiển thị trong Kho Voucher</span>
+        <span class="text-xs text-gray-400">(bỏ chọn nếu là mã tặng riêng, vd: quà đăng ký nhận tin)</span>
+    </label>
 </div>

@@ -27,7 +27,12 @@
             @forelse($coupons as $coupon)
             <tr class="hover:bg-gray-50 transition">
                 <td class="px-5 py-3">
-                    <p class="font-mono font-bold text-gray-900">{{ $coupon->code }}</p>
+                    <p class="font-mono font-bold text-gray-900">
+                        {{ $coupon->code }}
+                        @unless($coupon->is_public)
+                            <span class="font-sans font-normal text-[11px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded ml-1">Mã tặng riêng</span>
+                        @endunless
+                    </p>
                     @if($coupon->description)
                         <p class="text-gray-400 text-xs">{{ $coupon->description }}</p>
                     @endif

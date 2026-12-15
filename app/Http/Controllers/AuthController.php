@@ -36,7 +36,13 @@ class AuthController extends Controller
                 return redirect()->route('admin.dashboard');
             }
 
-            return redirect()->intended(route('home'));
+            // Đã đăng ký nhận tin bằng email này khi chưa đăng nhập -> tặng mã vào ví
+            $redirect = redirect()->intended(route('home'));
+            if ($coupon = \App\Models\NewsletterSubscriber::grantWelcomeCouponIfSubscribed(Auth::user())) {
+                $redirect->with('success', "Mã {$coupon->code} (quà đăng ký nhận tin) đã được thêm vào ví voucher của bạn!");
+            }
+
+            return $redirect;
         }
 
         return back()
@@ -85,6 +91,12 @@ class AuthController extends Controller
 
         Auth::login($user);
 
-        return redirect()->route('home');
+        // Đã đăng ký nhận tin bằng email này trước đó -> tặng mã vào ví
+        $redirect = redirect()->route('home');
+        if ($coupon = \App\Models\NewsletterSubscriber::grantWelcomeCouponIfSubscribed($user)) {
+            $redirect->with('success', "Mã {$coupon->code} (quà đăng ký nhận tin) đã được thêm vào ví voucher của bạn!");
+        }
+
+        return $redirect;
     }
 }

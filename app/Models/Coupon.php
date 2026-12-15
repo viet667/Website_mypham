@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class Coupon extends Model
 {
@@ -15,11 +16,12 @@ class Coupon extends Model
         'code', 'description', 'type', 'value',
         'min_order_value', 'max_discount',
         'uses_limit', 'uses_count', 'per_user_limit',
-        'is_active', 'expires_at',
+        'is_active', 'is_public', 'expires_at',
     ];
 
     protected $casts = [
         'is_active'       => 'boolean',
+        'is_public'       => 'boolean',
         'expires_at'      => 'date',
         'value'           => 'decimal:2',
         'min_order_value' => 'decimal:2',
@@ -32,11 +34,23 @@ class Coupon extends Model
         return $this->belongsToMany(User::class, 'coupon_user')->withTimestamps();
     }
 
-    // Voucher đang hiển thị cho người dùng: đang bật + chưa hết hạn
+    // Voucher đang hiển thị ở Kho Voucher: công khai + đang bật + chưa hết hạn
     public function scopeAvailable(Builder $query): Builder
     {
         return $query->where('is_active', true)
+            ->where('is_public', true)
             ->where(fn ($q) => $q->whereNull('expires_at')->orWhereDate('expires_at', '>=', today()));
+    }
+
+    // Thêm voucher vào ví của user (bỏ qua nếu đã có). Trả về true nếu vừa thêm mới.
+    public function grantTo(int $userId): bool
+    {
+        return DB::table('coupon_user')->insertOrIgnore([
+            'coupon_id'  => $this->id,
+            'user_id'    => $userId,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]) > 0;
     }
 
     // Phí ship gốc theo tạm tính

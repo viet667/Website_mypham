@@ -240,7 +240,7 @@
 </div>
 
 {{-- NEWSLETTER --}}
-<section class="bg-linear-to-r from-pink-500 to-rose-400 py-14 pb-5">
+<section id="newsletter" class="bg-linear-to-r from-pink-500 to-rose-400 py-14 pb-5 scroll-mt-28">
     <div class="container mx-auto px-4 text-center">
         <h2 class="text-3xl font-bold text-white mb-2">Đăng Ký Nhận Tin</h2>
         <p class="text-pink-100 text-sm mb-6">Nhận ngay mã giảm 10% và cập nhật deal hot mỗi ngày!</p>
@@ -254,6 +254,31 @@
                 Đăng ký
             </button>
         </form>
+        @error('email', 'newsletter')
+            <p class="text-white text-sm mt-2"><i class="fas fa-exclamation-circle mr-1"></i>{{ $message }}</p>
+        @enderror
+
+        {{-- Mã quà tặng sau khi đăng ký --}}
+        @if($gift = session('newsletter_coupon'))
+            <div class="max-w-md mx-auto mt-5 bg-white rounded-2xl p-4 flex items-center gap-4 text-left shadow-lg">
+                <div class="w-14 h-14 rounded-xl bg-pink-100 flex items-center justify-center shrink-0">
+                    <i class="fas fa-gift text-pink-600 text-2xl"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-xs text-gray-500">Quà đăng ký nhận tin</p>
+                    <p class="font-bold text-gray-900">{{ $gift['label'] }}</p>
+                    <p class="text-xs text-gray-500">
+                        Mã <span class="font-mono font-semibold text-pink-600">{{ $gift['code'] }}</span>
+                        @if($gift['min'] > 0) · Đơn từ {{ number_format($gift['min']) }}đ @endif
+                    </p>
+                </div>
+                @if($gift['granted'])
+                    <a href="{{ route('cart.index') }}" class="text-sm bg-pink-600 text-white px-3 py-2 rounded-lg hover:bg-pink-700 shrink-0">Dùng ngay</a>
+                @else
+                    <a href="{{ route('register') }}" class="text-sm bg-pink-600 text-white px-3 py-2 rounded-lg hover:bg-pink-700 shrink-0">Nhận mã</a>
+                @endif
+            </div>
+        @endif
 
         {{-- Hotline + freeship --}}
         <div class="flex flex-col md:flex-row items-center justify-center gap-2 md:gap-8 text-lg text-white mt-10 pt-4 border-t border-white/30 max-w-2xl mx-auto">

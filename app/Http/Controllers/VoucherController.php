@@ -67,6 +67,10 @@ class VoucherController extends Controller
     {
         $userId = auth()->id();
 
+        // Voucher ẩn (quà tặng) không tự nhận được
+        if (!$coupon->is_public) {
+            return response()->json(['success' => false, 'message' => 'Voucher không tồn tại'], 404);
+        }
         if (!$coupon->is_active || $coupon->isExpired()) {
             return response()->json(['success' => false, 'message' => 'Voucher đã hết hạn hoặc ngừng áp dụng']);
         }
@@ -75,14 +79,7 @@ class VoucherController extends Controller
         }
 
         // insertOrIgnore + unique key: bấm nhiều lần / 2 tab cùng lúc cũng chỉ nhận 1 lần
-        $inserted = DB::table('coupon_user')->insertOrIgnore([
-            'coupon_id'  => $coupon->id,
-            'user_id'    => $userId,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        if (!$inserted) {
+        if (!$coupon->grantTo($userId)) {
             return response()->json(['success' => false, 'message' => 'Bạn đã nhận voucher này rồi']);
         }
 

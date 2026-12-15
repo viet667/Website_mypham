@@ -54,6 +54,7 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::post('/newsletter', [\App\Http\Controllers\NewsletterController::class, 'subscribe'])
+     ->middleware('throttle:5,1')
      ->name('newsletter.subscribe');
 
 // ─── AUTH ──────────────────────────────────────────────────

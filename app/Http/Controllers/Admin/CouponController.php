@@ -40,6 +40,7 @@ class CouponController extends Controller
             'uses_limit'      => $request->uses_limit,
             'per_user_limit'  => $request->per_user_limit ?? 1,
             'is_active'       => $request->boolean('is_active', true),
+            'is_public'       => $request->boolean('is_public'),
             'expires_at'      => $request->expires_at,
         ]);
 
@@ -68,6 +69,7 @@ class CouponController extends Controller
             'uses_limit'      => $request->uses_limit,
             'per_user_limit'  => $request->per_user_limit ?? 1,
             'is_active'       => $request->boolean('is_active'),
+            'is_public'       => $request->boolean('is_public'),
             'expires_at'      => $request->expires_at,
         ]);
 
