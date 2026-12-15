@@ -161,6 +161,13 @@
                             <span>Tạm tính</span>
                             <span>{{ number_format($subtotal) }}đ</span>
                         </div>
+                        @php $baseShippingFee = \App\Models\Coupon::baseShippingFee($subtotal); @endphp
+                        @if($coupons)
+                        <div class="flex justify-between text-gray-600">
+                            <span>Voucher</span>
+                            <span class="font-mono text-pink-600">{{ collect($coupons)->pluck('code')->implode(', ') }}</span>
+                        </div>
+                        @endif
                         @if($discount > 0)
                         <div class="flex justify-between text-green-600">
                             <span>Giảm giá</span>
@@ -169,7 +176,12 @@
                         @endif
                         <div class="flex justify-between text-gray-600">
                             <span>Phí ship</span>
-                            <span>{{ $shippingFee > 0 ? number_format($shippingFee).'đ' : 'Miễn phí' }}</span>
+                            <span>
+                                @if($shippingFee < $baseShippingFee)
+                                    <span class="line-through text-gray-400 mr-1">{{ number_format($baseShippingFee) }}đ</span>
+                                @endif
+                                {{ $shippingFee > 0 ? number_format($shippingFee).'đ' : 'Miễn phí' }}
+                            </span>
                         </div>
                         <div class="flex justify-between font-bold text-gray-900 text-base pt-2 border-t border-gray-100">
                             <span>Tổng cộng</span>

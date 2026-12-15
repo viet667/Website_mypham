@@ -34,6 +34,7 @@
     $isHome     = request()->routeIs('home');
     $isProducts = request()->routeIs('products.*', 'categories.*') && !$isFlash;
     $isBlog     = request()->routeIs('blogs.*');
+    $isVoucher  = request()->routeIs('vouchers.*');
 @endphp
 
 <header class="bg-white shadow-sm sticky top-0 z-50">
@@ -94,6 +95,10 @@
                     <i class="fas fa-bolt {{ $isFlash ? 'text-yellow-300' : 'text-yellow-500' }}"></i> Flash Sale
                 </a>
 
+                <a href="{{ route('vouchers.index') }}" class="flex items-center gap-1.5 {{ $navBase }} {{ $isVoucher ? $navOn : $navOff }}">
+                    <i class="fas fa-ticket-alt"></i> Voucher
+                </a>
+
                 <a href="{{ route('blogs.index') }}" class="{{ $navBase }} {{ $isBlog ? $navOn : $navOff }}">
                     Blog
                 </a>
@@ -148,6 +153,9 @@
                                 <a href="{{ route('account.orders') }}" class="flex items-center gap-2 px-4 py-2.5 hover:bg-pink-50 hover:text-pink-600 transition">
                                     <i class="fas fa-box w-4"></i> Đơn hàng của tôi
                                 </a>
+                                <a href="{{ route('vouchers.index', ['tab' => 'da-nhan']) }}" class="flex items-center gap-2 px-4 py-2.5 hover:bg-pink-50 hover:text-pink-600 transition">
+                                    <i class="fas fa-ticket-alt w-4"></i> Voucher của tôi
+                                </a>
                                 <a href="{{ route('wishlist.index') }}" class="flex items-center gap-2 px-4 py-2.5 hover:bg-pink-50 hover:text-pink-600 transition">
                                     <i class="far fa-heart w-4"></i> Yêu thích
                                 </a>
@@ -177,6 +185,7 @@
             <a href="{{ route('products.flash-sale') }}" class="px-3 py-1.5 text-sm font-bold whitespace-nowrap rounded-full {{ $isFlash ? 'bg-red-600 text-white' : 'bg-red-50 text-red-600' }}">
                 <i class="fas fa-bolt {{ $isFlash ? 'text-yellow-300' : 'text-yellow-500' }}"></i> Flash Sale
             </a>
+            <a href="{{ route('vouchers.index') }}" class="px-3 py-1.5 text-sm whitespace-nowrap rounded-full {{ $isVoucher ? $navOn : 'text-gray-600 hover:bg-pink-50' }}">Voucher</a>
             <a href="{{ route('blogs.index') }}" class="px-3 py-1.5 text-sm whitespace-nowrap rounded-full {{ $isBlog ? $navOn : 'text-gray-600 hover:bg-pink-50' }}">Blog</a>
         </nav>
     </div>

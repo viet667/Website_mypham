@@ -37,6 +37,12 @@ class User extends Authenticatable
     public function wishlists() { return $this->hasMany(Wishlist::class); }
     public function blogs()     { return $this->hasMany(Blog::class); }
 
+    // Voucher đã nhận
+    public function claimedCoupons()
+    {
+        return $this->belongsToMany(Coupon::class, 'coupon_user')->withTimestamps();
+    }
+
     // Kiểm tra có phải admin không
     public function isAdmin(): bool
     {

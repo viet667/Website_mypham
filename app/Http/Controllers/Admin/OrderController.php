@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Coupon;
 use App\Models\Order;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
 {
@@ -38,7 +40,21 @@ class OrderController extends Controller
             'status' => 'required|in:pending,confirmed,processing,shipping,delivered,cancelled,refunded',
         ]);
 
-        $order->update(['status' => $request->status]);
+        $voidStatuses = ['cancelled', 'refunded'];
+        $wasVoid = in_array($order->status, $voidStatuses);
+        $isVoid  = in_array($request->status, $voidStatuses);
+
+        DB::transaction(function () use ($order, $request, $wasVoid, $isVoid) {
+            $order->update(['status' => $request->status]);
+
+            // Hủy/hoàn đơn có dùng voucher -> trả lại lượt dùng; mở lại đơn -> tính lại lượt
+            $couponIds = array_filter([$order->coupon_id, $order->shipping_coupon_id]);
+            if ($couponIds && $wasVoid !== $isVoid) {
+                $isVoid
+                    ? Coupon::whereIn('id', $couponIds)->where('uses_count', '>', 0)->decrement('uses_count')
+                    : Coupon::whereIn('id', $couponIds)->increment('uses_count');
+            }
+        });
 
         return back()->with('success', 'Cập nhật trạng thái thành công!');
     }

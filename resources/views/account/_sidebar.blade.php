@@ -24,6 +24,10 @@
                       {{ request()->routeIs('account.orders*') ? 'bg-pink-50 text-pink-600 font-medium' : 'text-gray-600 hover:bg-gray-50' }}">
                 <i class="fas fa-shopping-bag w-4"></i> Đơn hàng
             </a>
+            <a href="{{ route('vouchers.index', ['tab' => 'da-nhan']) }}"
+               class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-600 hover:bg-gray-50 transition">
+                <i class="fas fa-ticket-alt w-4"></i> Voucher của tôi
+            </a>
             <a href="{{ route('wishlist.index') }}"
                class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition
                       {{ request()->routeIs('wishlist.*') ? 'bg-pink-50 text-pink-600 font-medium' : 'text-gray-600 hover:bg-gray-50' }}">

@@ -41,19 +41,24 @@ class CheckoutController extends Controller
             }
         }
 
-        $discount    = session('coupon_discount', 0);
-        $shippingFee = $subtotal >= 500000 ? 0 : 30000;
-        if (($couponCode = session('coupon_code')) && $coupon = Coupon::where('code', $couponCode)->first()) {
-            $shippingFee -= $coupon->calculateShippingDiscount($subtotal, $shippingFee);
+        ['coupons' => $coupons, 'couponErrors' => $couponErrors, 'discount' => $discount, 'shippingFee' => $shippingFee]
+            = Coupon::summaryForCart(auth()->id(), $subtotal);
+
+        // Có voucher đang chọn không còn dùng được -> quay về giỏ để chọn lại, tránh khách tưởng vẫn được giảm
+        if ($couponErrors) {
+            $slot = array_key_first($couponErrors);
+            return redirect()->route('cart.index')->with('error',
+                (isset($coupons[$slot]) ? "Voucher {$coupons[$slot]->code}: " : '') . $couponErrors[$slot]);
         }
-        $total       = $subtotal - $discount + $shippingFee;
+
+        $total = $subtotal - $discount + $shippingFee;
 
         // Địa chỉ mặc định của user
         $defaultAddress = auth()->user()->default_address;
 
         return view('checkout.index', compact(
             'items', 'subtotal', 'discount',
-            'shippingFee', 'total', 'defaultAddress'
+            'shippingFee', 'total', 'defaultAddress', 'coupons'
         ));
     }
 
@@ -100,44 +105,46 @@ class CheckoutController extends Controller
                 $items[]   = compact('product', 'item', 'price');
             }
 
-            // Áp dụng coupon nếu có
-            $discount   = 0;
-            $couponId   = null;
-            $coupon     = null;
-            $couponCode = session('coupon_code');
+            // Áp dụng voucher: tối đa 1 voucher giảm giá + 1 voucher freeship
+            $discount    = 0;
+            $shippingFee = Coupon::baseShippingFee($subtotal);
+            $couponIds   = ['product' => null, 'shipping' => null];
 
-            if ($couponCode) {
+            foreach (Coupon::SESSION_KEYS as $slot => $key) {
+                $code = session($key);
+                if (!$code) continue;
+
                 // Khóa dòng coupon trong transaction: người đặt sau phải chờ người đặt trước xong
-                $coupon = Coupon::where('code', $couponCode)->lockForUpdate()->first();
+                $coupon = Coupon::where('code', $code)->lockForUpdate()->first();
 
-                if ($coupon) {
-                    if (!$coupon->isValid()) {
-                        throw new \Exception('Mã giảm giá đã hết hạn hoặc hết lượt sử dụng');
-                    }
-                    if ($coupon->usedByUser(auth()->id()) >= $coupon->per_user_limit) {
-                        throw new \Exception('Bạn đã dùng hết số lần cho phép của mã này');
-                    }
-                    if ($subtotal < $coupon->min_order_value) {
-                        throw new \Exception('Đơn hàng chưa đạt giá trị tối thiểu của mã giảm giá');
-                    }
-
-                    $discount = $coupon->calculateDiscount($subtotal);
-                    $couponId = $coupon->id;
-                    $coupon->increment('uses_count');
+                if (!$coupon || $coupon->slot() !== $slot) {
+                    session()->forget($key);
+                    throw new \Exception("Voucher {$code} không còn hợp lệ, vui lòng chọn voucher khác");
                 }
+
+                // Kiểm tra lại toàn bộ (đã nhận chưa, hết hạn, hết lượt, dùng hết lượt cá nhân, đơn tối thiểu...)
+                // vì voucher có thể đã thay đổi kể từ lúc khách chọn ở giỏ hàng
+                if ($reason = $coupon->unusableReason(auth()->id(), $subtotal)) {
+                    throw new \Exception("Voucher {$coupon->code}: {$reason}");
+                }
+
+                if ($slot === 'product') {
+                    $discount = $coupon->calculateDiscount($subtotal);
+                } else {
+                    $shippingFee -= $coupon->calculateShippingDiscount($subtotal, $shippingFee);
+                }
+                $couponIds[$slot] = $coupon->id;
+                $coupon->increment('uses_count');
             }
 
-            $shippingFee     = $subtotal >= 500000 ? 0 : 30000;
-            if ($coupon) {
-                $shippingFee -= $coupon->calculateShippingDiscount($subtotal, $shippingFee);
-            }
             $total           = $subtotal - $discount + $shippingFee;
             $receiverAddress = $request->address_detail . ', ' . $request->ward . ', ' . $request->district . ', ' . $request->province;
 
             // Tạo đơn hàng
             $order = Order::create([
                 'user_id'          => auth()->id(),
-                'coupon_id'        => $couponId,
+                'coupon_id'          => $couponIds['product'],
+                'shipping_coupon_id' => $couponIds['shipping'],
                 'receiver_name'    => $request->receiver_name,
                 'receiver_phone'   => $request->receiver_phone,
                 'receiver_address' => $receiverAddress,
@@ -178,7 +185,8 @@ class CheckoutController extends Controller
             DB::commit();
 
             // Xóa giỏ hàng & coupon khỏi session
-            session()->forget(['cart', 'coupon_code', 'coupon_discount']);
+            session()->forget('cart');
+            Coupon::forgetSelected();
 
             return redirect()->route('checkout.success', $order->order_code);
 

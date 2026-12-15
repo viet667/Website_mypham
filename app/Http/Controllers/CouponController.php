@@ -3,53 +3,68 @@
 namespace App\Http\Controllers;
 
 use App\Models\Coupon;
+use App\Models\Product;
 use Illuminate\Http\Request;
 
 class CouponController extends Controller
 {
+    // Chọn 1 voucher đã nhận để áp vào giỏ hàng
     public function apply(Request $request)
     {
         $request->validate(['code' => 'required|string']);
 
         $coupon = Coupon::where('code', strtoupper($request->code))->first();
-
-        if (!$coupon || !$coupon->isValid()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Mã giảm giá không hợp lệ hoặc đã hết hạn',
-            ]);
+        if (!$coupon) {
+            return response()->json(['success' => false, 'message' => 'Voucher không tồn tại']);
         }
 
-        // Tính subtotal hiện tại từ giỏ hàng
-        $cart     = session('cart', []);
-        $subtotal = 0;
+        $subtotal = $this->cartSubtotal();
+        if ($subtotal <= 0) {
+            return response()->json(['success' => false, 'message' => 'Giỏ hàng đang trống']);
+        }
 
-        foreach ($cart as $id => $item) {
-            $product = \App\Models\Product::find($id);
-            if ($product) {
-                $subtotal += ($product->sale_price ?? $product->price) * $item['quantity'];
+        if ($reason = $coupon->unusableReason(auth()->id(), $subtotal)) {
+            return response()->json(['success' => false, 'message' => $reason]);
+        }
+
+        // Chỉ thay voucher cùng loại: chọn freeship không bỏ voucher giảm giá và ngược lại.
+        // Chỉ lưu mã; số tiền giảm luôn được tính lại theo giỏ hiện tại.
+        $replaced = session($coupon->sessionKey());
+        session([$coupon->sessionKey() => $coupon->code]);
+        session()->forget('coupon_discount');
+
+        $message = 'Đã áp dụng voucher ' . $coupon->code;
+        if ($replaced && $replaced !== $coupon->code) {
+            $message .= " (thay cho {$replaced})";
+        }
+
+        return response()->json(['success' => true, 'message' => $message]);
+    }
+
+    // Bỏ chọn 1 voucher (theo mã), không gửi mã thì bỏ tất cả
+    public function remove(Request $request)
+    {
+        $code = strtoupper((string) $request->input('code'));
+
+        if ($code === '') {
+            Coupon::forgetSelected();
+        } else {
+            foreach (Coupon::SESSION_KEYS as $key) {
+                if (session($key) === $code) session()->forget($key);
             }
         }
 
-        if ($subtotal < $coupon->min_order_value) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Đơn hàng tối thiểu ' . number_format($coupon->min_order_value) . 'đ để dùng mã này',
-            ]);
+        return response()->json(['success' => true, 'message' => 'Đã bỏ chọn voucher']);
+    }
+
+    private function cartSubtotal(): float
+    {
+        $subtotal = 0;
+        foreach (session('cart', []) as $id => $item) {
+            if ($product = Product::find($id)) {
+                $subtotal += ($product->sale_price ?? $product->price) * $item['quantity'];
+            }
         }
-
-        $discount = $coupon->calculateDiscount($subtotal);
-
-        // Lưu vào session
-        session([
-            'coupon_code'     => $coupon->code,
-            'coupon_discount' => $discount,
-        ]);
-
-        return response()->json([
-            'success'  => true,
-            'message'  => 'Áp dụng mã thành công!',
-            'discount' => $discount,
-        ]);
+        return $subtotal;
     }
 }

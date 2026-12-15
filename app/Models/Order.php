@@ -11,7 +11,7 @@ class Order extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'user_id', 'coupon_id', 'order_code',
+        'user_id', 'coupon_id', 'shipping_coupon_id', 'order_code',
         'receiver_name', 'receiver_phone', 'receiver_address',
         'subtotal', 'discount', 'shipping_fee', 'total',
         'status', 'payment_method', 'note',
@@ -43,6 +43,7 @@ class Order extends Model
     // Quan hệ
     public function user()    { return $this->belongsTo(User::class); }
     public function coupon()  { return $this->belongsTo(Coupon::class); }
+    public function shippingCoupon() { return $this->belongsTo(Coupon::class, 'shipping_coupon_id'); }
     public function items()   { return $this->hasMany(OrderItem::class); }
     public function payment() { return $this->hasOne(Payment::class); }
 

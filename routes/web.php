@@ -39,8 +39,19 @@ Route::prefix('gio-hang')->name('cart.')->group(function () {
 Route::get('/trang/{slug}', [\App\Http\Controllers\PageController::class, 'show'])
      ->name('pages.show');
 
-Route::post('/coupon/ap-dung', [\App\Http\Controllers\CouponController::class, 'apply'])
-     ->name('coupon.apply');
+// Voucher: ai cũng xem được danh sách, nhận/áp dụng phải đăng nhập
+Route::get('/voucher', [\App\Http\Controllers\VoucherController::class, 'index'])
+     ->name('vouchers.index');
+
+Route::middleware('auth')->group(function () {
+    Route::post('/voucher/{coupon}/nhan', [\App\Http\Controllers\VoucherController::class, 'claim'])
+         ->middleware('throttle:30,1')
+         ->name('vouchers.claim');
+    Route::post('/coupon/ap-dung', [\App\Http\Controllers\CouponController::class, 'apply'])
+         ->name('coupon.apply');
+    Route::post('/coupon/bo-chon', [\App\Http\Controllers\CouponController::class, 'remove'])
+         ->name('coupon.remove');
+});
 
 Route::post('/newsletter', [\App\Http\Controllers\NewsletterController::class, 'subscribe'])
      ->name('newsletter.subscribe');

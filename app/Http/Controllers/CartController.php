@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Coupon;
 use App\Models\Product;
 use Illuminate\Http\Request;
 
@@ -40,17 +41,31 @@ class CartController extends Controller
             }
         }
 
-        $couponCode = session('coupon_code');
-        $discount   = session('coupon_discount', 0);
-        $shippingFee = $subtotal >= 500000 ? 0 : 30000;
-        if ($couponCode && $coupon = \App\Models\Coupon::where('code', $couponCode)->first()) {
-            $shippingFee -= $coupon->calculateShippingDiscount($subtotal, $shippingFee);
+        $userId = auth()->id();
+
+        // Tính giảm giá theo voucher đang chọn (luôn tính lại theo giỏ hiện tại)
+        ['coupons' => $coupons, 'couponErrors' => $couponErrors, 'discount' => $discount, 'shippingFee' => $shippingFee]
+            = Coupon::summaryForCart($userId, $subtotal);
+        $total = $subtotal - $discount + $shippingFee;
+
+        $selectedIds = collect($coupons)->pluck('id')->all();
+
+        // Ví voucher: các voucher đã nhận kèm lý do không dùng được (nếu có), chia theo loại
+        $myCoupons = ['product' => collect(), 'shipping' => collect()];
+        if ($userId) {
+            $myCoupons = auth()->user()->claimedCoupons()->get()
+                ->each(fn ($c) => $c->reason = $c->unusableReason($userId, $subtotal))
+                // Ẩn voucher đã hết hạn/ngừng/dùng hết lượt, trừ voucher đang chọn
+                ->filter(fn ($c) => in_array($c->id, $selectedIds)
+                    || !in_array($c->reason, ['Voucher đã ngừng áp dụng', 'Voucher đã hết hạn', 'Bạn đã dùng hết lượt của voucher này']))
+                ->sortBy(fn ($c) => [$c->reason ? 1 : 0, $c->min_order_value])
+                ->groupBy(fn ($c) => $c->slot())
+                ->union($myCoupons);
         }
-        $total      = $subtotal - $discount + $shippingFee;
 
         return view('cart.index', compact(
             'items', 'subtotal', 'discount',
-            'shippingFee', 'total', 'couponCode'
+            'shippingFee', 'total', 'coupons', 'couponErrors', 'selectedIds', 'myCoupons'
         ));
     }
 
