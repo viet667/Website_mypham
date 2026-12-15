@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Database\QueryException;
 use App\Models\Order;
+use App\Models\Review;
 
 class AccountController extends Controller
 {
@@ -84,6 +86,86 @@ class AccountController extends Controller
             ->where('order_code', $code)
             ->firstOrFail();
 
-        return view('account.order-detail', compact('order'));
+        // Các sản phẩm trong đơn mà user đã đánh giá
+        $reviewedProductIds = Review::where('user_id', auth()->id())
+            ->where('order_id', $order->id)
+            ->pluck('product_id')
+            ->all();
+
+        return view('account.order-detail', compact('order', 'reviewedProductIds'));
+    }
+
+    // Trang form đánh giá sản phẩm trong đơn hàng
+    public function reviewForm($code)
+    {
+        $order = Order::with('items')
+            ->where('user_id', auth()->id())
+            ->where('order_code', $code)
+            ->firstOrFail();
+
+        if ($order->status !== 'delivered') {
+            return redirect()->route('account.orders.detail', $code)
+                             ->with('error', 'Chỉ có thể đánh giá khi đơn hàng đã giao thành công.');
+        }
+
+        $reviewedProductIds = Review::where('user_id', auth()->id())
+            ->where('order_id', $order->id)
+            ->pluck('product_id')
+            ->all();
+
+        return view('account.review', compact('order', 'reviewedProductIds'));
+    }
+
+    // Lưu đánh giá (tự hiển thị ngay, mỗi acc chỉ đánh giá 1 lần / 1 sản phẩm)
+    public function submitReview(Request $request, $code)
+    {
+        $order = Order::with('items')
+            ->where('user_id', auth()->id())
+            ->where('order_code', $code)
+            ->firstOrFail();
+
+        if ($order->status !== 'delivered') {
+            return redirect()->route('account.orders.detail', $code)
+                             ->with('error', 'Chỉ có thể đánh giá khi đơn hàng đã giao thành công.');
+        }
+
+        $data = $request->validate([
+            'product_id' => 'required|integer',
+            'rating'     => 'required|integer|min:1|max:5',
+            'comment'    => 'nullable|string|max:1000',
+        ], [
+            'rating.required' => 'Vui lòng chọn số sao đánh giá',
+            'rating.min'      => 'Đánh giá tối thiểu 1 sao',
+            'rating.max'      => 'Đánh giá tối đa 5 sao',
+            'comment.max'     => 'Nhận xét tối đa 1000 ký tự',
+        ]);
+
+        // Sản phẩm phải thuộc đơn hàng này
+        $inOrder = $order->items->contains('product_id', (int) $data['product_id']);
+        if (!$inOrder) {
+            return back()->with('error', 'Sản phẩm không thuộc đơn hàng này.');
+        }
+
+        // Mỗi account chỉ đánh giá 1 lần cho 1 sản phẩm
+        if (Review::existsForUser(auth()->id(), (int) $data['product_id'])) {
+            return back()->with('error', 'Bạn đã đánh giá sản phẩm này rồi.');
+        }
+
+        try {
+            Review::create([
+                'user_id'     => auth()->id(),
+                'product_id'  => (int) $data['product_id'],
+                'order_id'    => $order->id,
+                'rating'      => (int) $data['rating'],
+                'comment'     => isset($data['comment']) ? trim($data['comment']) : null,
+                'is_approved' => true,
+            ]);
+        } catch (QueryException $e) {
+            // Chống trường hợp gửi trùng cùng lúc (unique index user_id+product_id+order_id)
+            return back()->with('error', 'Bạn đã đánh giá sản phẩm này rồi.');
+        }
+
+        return redirect()->route('account.orders.detail', $code)
+                         ->with('success', 'Cảm ơn bạn đã đánh giá sản phẩm!');
     }
 }

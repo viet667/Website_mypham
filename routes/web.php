@@ -87,6 +87,8 @@ Route::middleware('auth')->group(function () {
         Route::put('/doi-mat-khau',        [\App\Http\Controllers\AccountController::class, 'changePassword'])->name('password');
         Route::get('/don-hang',        [\App\Http\Controllers\AccountController::class, 'orders'])->name('orders');
         Route::get('/don-hang/{code}', [\App\Http\Controllers\AccountController::class, 'orderDetail'])->name('orders.detail');
+        Route::get('/don-hang/{code}/danh-gia', [\App\Http\Controllers\AccountController::class, 'reviewForm'])->name('orders.review');
+        Route::post('/don-hang/{code}/danh-gia', [\App\Http\Controllers\AccountController::class, 'submitReview'])->name('orders.review.submit');
     });
 
     // Yêu thích

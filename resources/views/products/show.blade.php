@@ -193,10 +193,10 @@
         <div class="border-b border-gray-50 pb-4 mb-4 last:border-0 last:mb-0">
             <div class="flex items-center gap-2 mb-1">
                 <div class="w-8 h-8 bg-pink-100 rounded-full flex items-center justify-center text-sm font-bold text-pink-600">
-                    {{ substr($review->user->name, 0, 1) }}
+                    {{ mb_substr($review->user->name ?? 'K', 0, 1) }}
                 </div>
                 <div>
-                    <p class="text-sm font-medium text-gray-900">{{ $review->user->name }}</p>
+                    <p class="text-sm font-medium text-gray-900">{{ $review->user->name ?? 'Khách' }}</p>
                     <div class="flex">
                         @for($i = 1; $i <= 5; $i++)
                             <i class="{{ $i <= $review->rating ? 'fas' : 'far' }} fa-star text-yellow-400 text-xs"></i>

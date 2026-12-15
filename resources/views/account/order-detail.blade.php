@@ -68,9 +68,27 @@
 
             {{-- Sản phẩm --}}
             <div class="bg-white rounded-2xl shadow-sm p-6">
-                <h2 class="font-semibold text-gray-800 mb-4">Sản phẩm đã đặt</h2>
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-semibold text-gray-800">Sản phẩm đã đặt</h2>
+                    @if($order->status === 'delivered')
+                        @php
+                            $allReviewed = $order->items->every(fn ($i) => in_array($i->product_id, $reviewedProductIds));
+                        @endphp
+                        @if(!$allReviewed)
+                        <a href="{{ route('account.orders.review', $order->order_code) }}"
+                           class="text-sm text-pink-600 border border-pink-600 px-4 py-1.5 rounded-xl hover:bg-pink-600 hover:text-white transition font-medium">
+                            <i class="fas fa-star mr-1"></i>Đánh giá ngay
+                        </a>
+                        @else
+                        <span class="text-sm text-green-600 font-medium">
+                            <i class="fas fa-check-circle mr-1"></i>Đã đánh giá
+                        </span>
+                        @endif
+                    @endif
+                </div>
                 <div class="space-y-4">
                     @foreach($order->items as $item)
+                    @php $reviewed = in_array($item->product_id, $reviewedProductIds); @endphp
                     <div class="flex items-center gap-4 pb-4 border-b border-gray-50 last:border-0 last:pb-0">
                         <div class="w-16 h-16 bg-gray-50 rounded-xl overflow-hidden flex-shrink-0">
                             @if($item->product_image)
@@ -81,8 +99,19 @@
                         <div class="flex-1">
                             <p class="font-medium text-gray-900 text-sm">{{ $item->product_name }}</p>
                             <p class="text-gray-400 text-xs mt-0.5">{{ number_format($item->unit_price) }}đ × {{ $item->quantity }}</p>
+                            @if($order->status === 'delivered' && $reviewed)
+                                <p class="text-xs text-green-600 mt-1"><i class="fas fa-check-circle mr-1"></i>Bạn đã đánh giá sản phẩm này</p>
+                            @endif
                         </div>
-                        <p class="font-bold text-gray-900">{{ number_format($item->total_price) }}đ</p>
+                        <div class="text-right">
+                            <p class="font-bold text-gray-900">{{ number_format($item->total_price) }}đ</p>
+                            @if($order->status === 'delivered' && !$reviewed)
+                                <a href="{{ route('account.orders.review', $order->order_code) }}"
+                                   class="text-xs text-pink-600 hover:underline mt-1 inline-block">
+                                    <i class="fas fa-star mr-0.5"></i>Đánh giá
+                                </a>
+                            @endif
+                        </div>
                     </div>
                     @endforeach
                 </div>

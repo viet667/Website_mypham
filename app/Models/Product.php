@@ -51,15 +51,21 @@ class Product extends Model
         return $this->belongsToMany(Tag::class);
     }
 
-    // Chỉ lấy review đã được duyệt
+    // Tất cả đánh giá của sản phẩm (tự hiển thị, không cần duyệt)
     public function reviews()
     {
-        return $this->hasMany(Review::class)->where('is_approved', true);
+        return $this->hasMany(Review::class);
     }
 
     public function orderItems()
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    // Tổng số đánh giá
+    public function getReviewsCountAttribute()
+    {
+        return $this->reviews()->count();
     }
 
     public function wishlists()
