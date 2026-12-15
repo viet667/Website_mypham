@@ -4,10 +4,16 @@
 @section('content')
 <div class="flex justify-between items-center mb-6">
     <p class="text-gray-500 text-sm">Tổng {{ $blogs->total() }} bài viết</p>
-    <a href="{{ route('admin.blogs.create') }}"
-       class="bg-pink-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-pink-700 transition flex items-center gap-2">
-        <i class="fas fa-plus"></i> Thêm bài viết
-    </a>
+    <div class="flex items-center gap-2">
+        <a href="{{ route('admin.comments.index') }}"
+           class="bg-white border border-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 transition flex items-center gap-2">
+            <i class="fas fa-comments"></i> Bình luận
+        </a>
+        <a href="{{ route('admin.blogs.create') }}"
+           class="bg-pink-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-pink-700 transition flex items-center gap-2">
+            <i class="fas fa-plus"></i> Thêm bài viết
+        </a>
+    </div>
 </div>
 
 <div class="bg-white rounded-xl shadow-sm overflow-hidden">

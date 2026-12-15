@@ -44,6 +44,58 @@
             {!! $blog->content !!}
         </div>
 
+        {{-- BÌNH LUẬN --}}
+        <div class="mt-10 pt-6 border-t border-gray-100">
+            <h2 class="text-xl font-bold text-gray-900 mb-4">
+                Bình luận ({{ $blog->comments->count() }})
+            </h2>
+
+            @if(session('success'))
+                <div class="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-xl text-sm mb-4">
+                    <i class="fas fa-check-circle mr-1"></i>{{ session('success') }}
+                </div>
+            @endif
+
+            {{-- Danh sách bình luận --}}
+            @forelse($blog->comments as $comment)
+            <div class="flex gap-3 py-3 border-b border-gray-50 last:border-0">
+                <div class="w-9 h-9 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center text-sm font-bold flex-shrink-0">
+                    {{ mb_substr($comment->user->name ?? 'K', 0, 1) }}
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-medium text-gray-900">
+                        {{ $comment->user->name ?? 'Khách' }}
+                        <span class="text-xs text-gray-400 font-normal ml-2">{{ $comment->created_at->diffForHumans() }}</span>
+                    </p>
+                    <p class="text-sm text-gray-600 mt-1 whitespace-pre-line">{{ $comment->content }}</p>
+                </div>
+            </div>
+            @empty
+            <p class="text-sm text-gray-400 py-4">Chưa có bình luận nào. Hãy là người đầu tiên chia sẻ cảm nhận!</p>
+            @endforelse
+
+            {{-- Form bình luận --}}
+            @auth
+                <form action="{{ route('blogs.comment', $blog->slug) }}" method="POST" class="mt-5">
+                    @csrf
+                    <textarea name="content" rows="3" required minlength="2" maxlength="1000"
+                              placeholder="Viết bình luận của bạn..."
+                              class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-pink-400 @error('content') border-red-400 @enderror">{{ old('content') }}</textarea>
+                    @error('content')
+                        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                    @enderror
+                    <button type="submit"
+                            class="mt-2 bg-pink-600 text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-pink-700 transition">
+                        <i class="fas fa-paper-plane mr-1 text-xs"></i> Gửi bình luận
+                    </button>
+                </form>
+            @else
+                <div class="mt-5 bg-gray-50 rounded-xl p-4 text-sm text-gray-500 text-center">
+                    <a href="{{ route('login') }}" class="text-pink-600 font-medium hover:underline">Đăng nhập</a> để bình luận bài viết này.
+                </div>
+            @endauth
+        </div>
+
         {{-- Share --}}
         <div class="mt-10 pt-6 border-t border-gray-100 flex items-center gap-3">
             <span class="text-sm font-medium text-gray-600">Chia sẻ:</span>

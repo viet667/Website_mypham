@@ -27,6 +27,10 @@ Route::get('/blog', [\App\Http\Controllers\BlogController::class, 'index'])
 Route::get('/blog/{slug}', [\App\Http\Controllers\BlogController::class, 'show'])
      ->name('blogs.show');
 
+Route::post('/blog/{slug}/binh-luan', [\App\Http\Controllers\BlogController::class, 'comment'])
+     ->name('blogs.comment')
+     ->middleware('auth');
+
 // Giỏ hàng
 Route::prefix('gio-hang')->name('cart.')->group(function () {
     Route::get('/',              [\App\Http\Controllers\CartController::class, 'index'])->name('index');
@@ -120,6 +124,11 @@ Route::prefix('admin')
 
     // Blog
     Route::resource('blogs',      \App\Http\Controllers\Admin\BlogController::class);
+
+    // Bình luận blog
+    Route::get('comments', [\App\Http\Controllers\Admin\BlogController::class, 'comments'])->name('comments.index');
+    Route::put('comments/{comment}/toggle', [\App\Http\Controllers\Admin\BlogController::class, 'toggleComment'])->name('comments.toggle');
+    Route::delete('comments/{comment}', [\App\Http\Controllers\Admin\BlogController::class, 'destroyComment'])->name('comments.destroy');
 
     // Coupon
     Route::resource('coupons',    \App\Http\Controllers\Admin\CouponController::class);

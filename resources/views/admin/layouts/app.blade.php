@@ -72,6 +72,12 @@
                 <i class="fas fa-newspaper w-4"></i> Blog
             </a>
 
+            <a href="{{ route('admin.comments.index') }}"
+               class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm
+                      {{ request()->routeIs('admin.comments.*') ? 'bg-pink-600 text-white' : 'text-gray-300 hover:bg-gray-800' }}">
+                <i class="fas fa-comments w-4"></i> Bình luận blog
+            </a>
+
             <p class="text-gray-500 text-xs uppercase tracking-wider px-3 pt-4 pb-1">Hệ thống</p>
 
             <a href="{{ route('admin.users.index') }}"
