@@ -86,7 +86,10 @@ class CheckoutController extends Controller
 
             foreach ($cart as $id => $item) {
                 $product = Product::lockForUpdate()->find($id);
-                if (!$product || $product->stock < $item['quantity']) {
+                if (!$product) {
+                    throw new \Exception('Có sản phẩm trong giỏ không còn tồn tại');
+                }
+                if ($product->stock < $item['quantity']) {
                     throw new \Exception("Sản phẩm '{$product->name}' không đủ số lượng");
                 }
                 $price     = $product->sale_price ?? $product->price;
@@ -94,17 +97,28 @@ class CheckoutController extends Controller
                 $items[]   = compact('product', 'item', 'price');
             }
 
-            // Coupon
+            // Áp dụng coupon nếu có
             $discount   = 0;
             $couponId   = null;
             $couponCode = session('coupon_code');
 
             if ($couponCode) {
-                $coupon = Coupon::where('code', $couponCode)->first();
-                if ($coupon && $coupon->isValid()) {
+                // Khóa dòng coupon trong transaction: người đặt sau phải chờ người đặt trước xong
+                $coupon = Coupon::where('code', $couponCode)->lockForUpdate()->first();
+
+                if ($coupon) {
+                    if (!$coupon->isValid()) {
+                        throw new \Exception('Mã giảm giá đã hết hạn hoặc hết lượt sử dụng');
+                    }
+                    if ($coupon->usedByUser(auth()->id()) >= $coupon->per_user_limit) {
+                        throw new \Exception('Bạn đã dùng hết số lần cho phép của mã này');
+                    }
+                    if ($subtotal < $coupon->min_order_value) {
+                        throw new \Exception('Đơn hàng chưa đạt giá trị tối thiểu của mã giảm giá');
+                    }
+
                     $discount = $coupon->calculateDiscount($subtotal);
                     $couponId = $coupon->id;
-                    // Tăng uses_count
                     $coupon->increment('uses_count');
                 }
             }

@@ -45,4 +45,13 @@ class Coupon extends Model
 
         return $discount;
     }
+
+    // Kiểm tra người dùng đã dùng coupon này chưa
+    public function usedByUser(int $userId): int
+    {
+        return \App\Models\Order::where('coupon_id', $this->id)
+            ->where('user_id', $userId)
+            ->whereNotIn('status', ['cancelled', 'refunded'])
+            ->count();
+    }
 }
