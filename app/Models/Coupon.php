@@ -32,6 +32,8 @@ class Coupon extends Model
     // Tính tiền được giảm
     public function calculateDiscount(float $subtotal): float
     {
+        // Mã freeship không trừ vào tiền sản phẩm
+        if ($this->type === 'freeship') return 0;
         if ($subtotal < $this->min_order_value) return 0;
 
         $discount = $this->type === 'percent'
@@ -41,6 +43,21 @@ class Coupon extends Model
         // Nếu có giới hạn giảm tối đa
         if ($this->max_discount) {
             $discount = min($discount, $this->max_discount);
+        }
+
+        return $discount;
+    }
+
+    // Tính tiền ship được giảm (chỉ áp dụng cho mã freeship)
+    // value = 0 => miễn toàn bộ phí ship; value > 0 => giảm tối đa value đồng
+    public function calculateShippingDiscount(float $subtotal, float $shippingFee): float
+    {
+        if ($this->type !== 'freeship' || $subtotal < $this->min_order_value) return 0;
+
+        $discount = $this->value > 0 ? min((float) $this->value, $shippingFee) : $shippingFee;
+
+        if ($this->max_discount) {
+            $discount = min($discount, (float) $this->max_discount);
         }
 
         return $discount;

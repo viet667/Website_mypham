@@ -33,6 +33,9 @@
                 <option value="fixed" {{ old('type', $coupon->type ?? '') === 'fixed' ? 'selected' : '' }}>
                     Số tiền cố định (đ)
                 </option>
+                <option value="freeship" {{ old('type', $coupon->type ?? '') === 'freeship' ? 'selected' : '' }}>
+                    Miễn phí vận chuyển (giá trị 0 = miễn toàn bộ)
+                </option>
             </select>
         </div>
         <div>

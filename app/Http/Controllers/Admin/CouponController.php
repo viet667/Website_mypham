@@ -23,7 +23,7 @@ class CouponController extends Controller
     {
         $request->validate([
             'code'            => 'required|string|unique:coupons,code',
-            'type'            => 'required|in:percent,fixed',
+            'type'            => 'required|in:percent,fixed,freeship',
             'value'           => 'required|numeric|min:0',
             'min_order_value' => 'nullable|numeric|min:0',
             'uses_limit'      => 'nullable|integer|min:1',
@@ -55,7 +55,7 @@ class CouponController extends Controller
     public function update(Request $request, Coupon $coupon)
     {
         $request->validate([
-            'type'  => 'required|in:percent,fixed',
+            'type'  => 'required|in:percent,fixed,freeship',
             'value' => 'required|numeric|min:0',
         ]);
 

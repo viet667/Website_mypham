@@ -33,12 +33,16 @@
                     @endif
                 </td>
                 <td class="px-5 py-3 text-gray-600">
-                    {{ $coupon->type === 'percent' ? 'Phần trăm' : 'Cố định' }}
+                    {{ ['percent' => 'Phần trăm', 'fixed' => 'Cố định', 'freeship' => 'Freeship'][$coupon->type] ?? $coupon->type }}
                 </td>
                 <td class="px-5 py-3 text-right font-medium text-pink-600">
-                    {{ $coupon->type === 'percent'
-                        ? $coupon->value . '%'
-                        : number_format($coupon->value) . 'đ' }}
+                    @if($coupon->type === 'freeship')
+                        {{ $coupon->value > 0 ? 'Ship -' . number_format($coupon->value) . 'đ' : 'Miễn phí ship' }}
+                    @else
+                        {{ $coupon->type === 'percent'
+                            ? $coupon->value . '%'
+                            : number_format($coupon->value) . 'đ' }}
+                    @endif
                 </td>
                 <td class="px-5 py-3 text-center text-gray-600">
                     {{ $coupon->uses_count }}

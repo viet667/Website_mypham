@@ -43,6 +43,9 @@ class CartController extends Controller
         $couponCode = session('coupon_code');
         $discount   = session('coupon_discount', 0);
         $shippingFee = $subtotal >= 500000 ? 0 : 30000;
+        if ($couponCode && $coupon = \App\Models\Coupon::where('code', $couponCode)->first()) {
+            $shippingFee -= $coupon->calculateShippingDiscount($subtotal, $shippingFee);
+        }
         $total      = $subtotal - $discount + $shippingFee;
 
         return view('cart.index', compact(

@@ -43,6 +43,9 @@ class CheckoutController extends Controller
 
         $discount    = session('coupon_discount', 0);
         $shippingFee = $subtotal >= 500000 ? 0 : 30000;
+        if (($couponCode = session('coupon_code')) && $coupon = Coupon::where('code', $couponCode)->first()) {
+            $shippingFee -= $coupon->calculateShippingDiscount($subtotal, $shippingFee);
+        }
         $total       = $subtotal - $discount + $shippingFee;
 
         // Địa chỉ mặc định của user
@@ -100,6 +103,7 @@ class CheckoutController extends Controller
             // Áp dụng coupon nếu có
             $discount   = 0;
             $couponId   = null;
+            $coupon     = null;
             $couponCode = session('coupon_code');
 
             if ($couponCode) {
@@ -124,6 +128,9 @@ class CheckoutController extends Controller
             }
 
             $shippingFee     = $subtotal >= 500000 ? 0 : 30000;
+            if ($coupon) {
+                $shippingFee -= $coupon->calculateShippingDiscount($subtotal, $shippingFee);
+            }
             $total           = $subtotal - $discount + $shippingFee;
             $receiverAddress = $request->address_detail . ', ' . $request->ward . ', ' . $request->district . ', ' . $request->province;
 
