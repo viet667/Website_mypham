@@ -667,6 +667,45 @@ async function sendMessage() {
     }
 }
 
+// Định dạng tin nhắn: **đậm**, [chữ](link)
+function escapeChatHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+function formatChatText(text) {
+    // Link markdown: [chữ](đường dẫn)
+    let html = escapeChatHtml(text).replace(
+        /\[([^\]]+)\]\(([^)\s]+)\)/g,
+        function (match, label, url) {
+            const decodedUrl = url.replace(/&amp;/g, '&');
+
+            // Chỉ chấp nhận link http(s) hoặc đường dẫn nội bộ bắt đầu bằng '/'
+            if (!/^(https?:\/\/|\/)/i.test(decodedUrl)) {
+                return match;
+            }
+
+            const isInternal = decodedUrl.startsWith('/') || decodedUrl.startsWith(window.location.origin);
+            const target = isInternal ? '_self' : '_blank';
+            const rel = isInternal ? '' : ' rel="noopener noreferrer"';
+
+            return '<a href="' + decodedUrl + '" target="' + target + '"' + rel + ' class="text-pink-600 underline hover:text-pink-700 font-medium">' + label + '</a>';
+        }
+    );
+
+    // Chữ đậm: **chữ**
+    html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+    // Xuống dòng
+    html = html.replace(/\n/g, '<br>');
+
+    return html;
+}
+
 // Hiển thị tin nhắn
 function appendMessage(role, text, shouldScroll = true) {
     const container = document.getElementById('chatbot-messages');
@@ -686,15 +725,12 @@ function appendMessage(role, text, shouldScroll = true) {
 
     const formatted = document.createElement('div');
 
-    const lines = String(text).split('\n');
-
-    lines.forEach((line, index) => {
-        if (index > 0) {
-            formatted.appendChild(document.createElement('br'));
-        }
-
-        formatted.appendChild(document.createTextNode(line));
-    });
+    if (isUser) {
+        formatted.textContent = String(text);
+        formatted.style.whiteSpace = 'pre-wrap';
+    } else {
+        formatted.innerHTML = formatChatText(text);
+    }
 
     bubble.appendChild(formatted);
 
